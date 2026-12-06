@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -31,7 +31,12 @@ jobs:
           packages: 'platform-tools'
           accept-android-sdk-licenses: true
 
-      - name: Find Gradle Project
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Find Project
         run: |
           S=$(find PGK -type f \( \
             -name settings.gradle.kts -o \
@@ -39,25 +44,16 @@ jobs:
             \) | head -n 1)
 
           if [ -z "$S" ]; then
-            echo "Gradle project not found!"
+            echo "Project settings not found!"
             exit 1
           fi
 
-          DIR=$(dirname "$S")
-          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
-          echo "Found: $DIR"
+          echo "PROJECT_DIR=$(dirname "$S")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-
-          if [ ! -f gradlew ]; then
-            echo "Gradle wrapper not found!"
-            exit 1
-          fi
-
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
