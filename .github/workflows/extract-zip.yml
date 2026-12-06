@@ -1,0 +1,45 @@
+
+name: Extract ZIP and Upload Files
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: ZIP filename in repository root
+        required: true
+        default: project.zip
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          ZIP="${{ inputs.zip_file }}"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP file not found!"
+            exit 1
+          fi
+
+          mkdir -p /tmp/extracted
+          unzip -o "$ZIP" -d /tmp/extracted
+
+          rsync -a --exclude='.git' /tmp/extracted/ ./
+
+      - name: Upload to GitHub
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+
+          git add -A
+          git commit -m "Automatically extract and upload ZIP" || echo "No changes"
+          git push
+          
